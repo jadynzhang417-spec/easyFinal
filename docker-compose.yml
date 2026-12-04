@@ -1,0 +1,37 @@
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: easyfinal
+      POSTGRES_USER: easyfinal
+      POSTGRES_PASSWORD: easyfinal
+    volumes:
+      - easyfinal_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U easyfinal -d easyfinal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://easyfinal:easyfinal@database:5432/easyfinal
+      JWT_SECRET: change-this-before-production
+      FRONTEND_ORIGINS: http://localhost:8080
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  easyfinal_postgres:
+

@@ -1,0 +1,17 @@
+Metadata-Version: 2.4
+Name: easyfinal-backend
+Version: 0.1.0
+Summary: EASY FINAL API
+Requires-Python: >=3.10
+Requires-Dist: email-validator<3,>=2.2
+Requires-Dist: fastapi<1,>=0.115
+Requires-Dist: pymupdf<2,>=1.26
+Requires-Dist: psycopg[binary]<4,>=3.2
+Requires-Dist: pydantic-settings<3,>=2.6
+Requires-Dist: pwdlib[argon2]<1,>=0.2
+Requires-Dist: pyjwt<3,>=2.10
+Requires-Dist: python-docx<2,>=1.1
+Requires-Dist: python-multipart<1,>=0.0.20
+Requires-Dist: python-pptx<2,>=1.0
+Requires-Dist: sqlalchemy<3,>=2.0
+Requires-Dist: uvicorn[standard]<1,>=0.32
