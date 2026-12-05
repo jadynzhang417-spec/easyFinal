@@ -517,12 +517,12 @@ textarea:focus-visible {
   color: #784c43;
 }
 
-.course-row-actions {
+.table-row-actions {
   display: flex;
   gap: 7px;
 }
 
-.course-row-actions .button {
+.table-row-actions .button {
   min-height: 34px;
   padding-inline: 12px;
 }

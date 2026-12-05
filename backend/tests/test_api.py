@@ -309,6 +309,12 @@ def test_profile_and_grades_persist_for_current_user() -> None:
         grade["total_score"] = 95
         assert client.put(f"/api/grades/{grade_id}", json=grade).status_code == 200
         assert client.get("/api/grades").json()[0]["total_score"] == 95
+        grade_url = f"/api/grades/{grade_id}"
+        assert other_client.delete(grade_url).status_code == 404
+        assert client.get("/api/grades").json()[0]["id"] == grade_id
+        assert client.delete(grade_url).status_code == 204
+        assert client.get("/api/grades").json() == []
+        assert client.delete(grade_url).status_code == 404
         assert client.post("/api/auth/logout").status_code == 204
         assert client.get("/api/auth/me").status_code == 401
 

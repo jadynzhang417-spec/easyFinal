@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.dependencies import CurrentUser, DbSession
 from app.models import Grade
@@ -49,3 +49,13 @@ def update_grade(
     db.commit()
     db.refresh(grade)
     return grade
+
+
+@router.delete("/{grade_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_grade(grade_id: str, db: DbSession, current_user: CurrentUser) -> None:
+    result = db.execute(
+        delete(Grade).where(Grade.id == grade_id, Grade.user_id == current_user.id)
+    )
+    if result.rowcount == 0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="成绩记录不存在")
+    db.commit()

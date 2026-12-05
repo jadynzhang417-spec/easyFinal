@@ -46,3 +46,7 @@ export async function saveGrade(grade: Omit<GradeItem, 'id'>, id?: string) {
     : await apiClient.post<ApiGrade>('/grades', payload)
   return fromApi(data)
 }
+
+export async function deleteGrade(id: string) {
+  await apiClient.delete(`/grades/${id}`)
+}

@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 
 import { getApiError } from '@/api/client'
-import { fetchGrades, saveGrade } from '@/api/grades'
+import { deleteGrade, fetchGrades, saveGrade } from '@/api/grades'
 import AppDialog from '@/components/AppDialog.vue'
 import AppShell from '@/components/AppShell.vue'
 import PageHeading from '@/components/PageHeading.vue'
@@ -19,7 +19,12 @@ const accountGrades = ref<GradeItem[]>([])
 const grades = computed(() => auth.user ? accountGrades.value : guest.grades)
 const editingId = ref<string>()
 const dialogOpen = ref(false)
+const deleteOpen = ref(false)
+const deleteTarget = ref<GradeItem>()
+const deleting = ref(false)
+const deleteError = ref('')
 const loading = ref(false)
+const reloadGrades = ref(0)
 const saving = ref(false)
 const pageError = ref('')
 const formError = ref('')
@@ -51,11 +56,12 @@ const gpa = computed(() => {
   return (points / totalCredits.value).toFixed(2)
 })
 
-watch([() => auth.user?.id, () => academic.ready, () => academic.queryPeriod], async ([userId, ready, period], _, onCleanup) => {
+watch([() => auth.user?.id, () => academic.ready, () => academic.queryPeriod, reloadGrades], async ([userId, ready, period], _, onCleanup) => {
   let current = true
   onCleanup(() => { current = false })
   accountGrades.value = []
   dialogOpen.value = false
+  deleteOpen.value = false
   pageError.value = ''
   feedback.value = ''
   loading.value = Boolean(userId)
@@ -123,13 +129,44 @@ async function submitGrade() {
     saving.value = false
   }
 }
+
+function promptDelete(grade: GradeItem) {
+  deleteTarget.value = grade
+  deleteError.value = ''
+  feedback.value = ''
+  deleteOpen.value = true
+}
+
+async function removeGrade() {
+  const grade = deleteTarget.value
+  if (!grade || deleting.value) return
+
+  const userId = auth.user?.id
+  deleting.value = true
+  deleteError.value = ''
+  try {
+    if (userId) await deleteGrade(grade.id)
+    if (auth.user?.id !== userId) return
+
+    const index = grades.value.findIndex((item) => item.id === grade.id)
+    if (index !== -1) grades.value.splice(index, 1)
+    // A list request already in flight may still contain the deleted grade.
+    if (userId && loading.value) reloadGrades.value += 1
+    deleteOpen.value = false
+    deleteTarget.value = undefined
+  } catch (error) {
+    if (deleteOpen.value && auth.user?.id === userId) deleteError.value = getApiError(error)
+  } finally {
+    deleting.value = false
+  }
+}
 </script>
 
 <template>
   <AppShell academic>
     <PageHeading title="成绩分析" description="记录课程成绩，自动计算加权平均分与绩点。">
       <template #actions>
-        <button class="button button-primary" type="button" :disabled="!auth.initialized || loading" @click="openGrade()">添加成绩</button>
+        <button class="button button-primary" type="button" :disabled="!auth.initialized || loading || saving || deleting" @click="openGrade()">添加成绩</button>
       </template>
     </PageHeading>
     <p v-if="pageError" class="form-error task-feedback" role="alert">{{ pageError }}</p>
@@ -151,7 +188,12 @@ async function submitGrade() {
           <tbody>
             <tr v-for="item in grades" :key="item.id">
               <td>{{ item.courseName }}</td><td>{{ item.credit }}</td><td>{{ item.regularScore ?? '—' }}</td><td>{{ item.finalScore ?? '—' }}</td><td>{{ item.totalScore }}</td><td>{{ item.gradePoint ?? '—' }}</td>
-              <td><button class="button" type="button" :aria-label="'编辑' + item.courseName" @click="openGrade(item)">编辑</button></td>
+              <td>
+                <div class="table-row-actions">
+                  <button class="button" type="button" :aria-label="'编辑 ' + item.courseName" :disabled="saving || deleting" @click="openGrade(item)">编辑</button>
+                  <button class="button button-danger-quiet" type="button" :aria-label="'删除 ' + item.courseName" :disabled="saving || deleting" @click="promptDelete(item)">删除</button>
+                </div>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -174,6 +216,15 @@ async function submitGrade() {
           <button class="button button-dark" type="submit" :disabled="saving">{{ saving ? '正在保存' : '保存成绩' }}</button>
         </div>
       </form>
+    </AppDialog>
+
+    <AppDialog v-model="deleteOpen" title="删除这条成绩？" :busy="deleting">
+      <p>确认删除「{{ deleteTarget?.courseName }}」的成绩记录？</p>
+      <p v-if="deleteError" class="form-error" role="alert">{{ deleteError }}</p>
+      <div class="dialog-actions">
+        <button class="button" type="button" :disabled="deleting" autofocus @click="deleteOpen = false">取消</button>
+        <button class="button button-danger" type="button" :disabled="deleting" :aria-busy="deleting" @click="removeGrade">{{ deleting ? '正在删除' : '确认删除' }}</button>
+      </div>
     </AppDialog>
   </AppShell>
 </template>

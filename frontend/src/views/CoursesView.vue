@@ -245,7 +245,7 @@ async function removeCourse() {
                   <div class="table-progress"><span :style="{ width: `${course.progress}%` }"></span></div>
                 </td>
                 <td>
-                  <div class="course-row-actions">
+                  <div class="table-row-actions">
                     <button class="button" type="button" :aria-label="'编辑 ' + course.name" :disabled="saving || deleting" @click="openForm(course)">编辑</button>
                     <button class="button button-danger-quiet" type="button" :aria-label="'删除 ' + course.name" :disabled="saving || deleting" @click="promptDelete(course)">删除</button>
                   </div>
